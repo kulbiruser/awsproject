@@ -4,7 +4,7 @@ export default function Home() {
   return (
     <>
       <h1 className="text-3xl font-bold underline text-center">
-        Welcome you to AWS Project
+        Welcome to Next.js!
       </h1>
     </>
   );
