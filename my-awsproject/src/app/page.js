@@ -4,7 +4,10 @@ export default function Home() {
   return (
     <>
       <h1 className="text-3xl font-bold underline text-center">
-        Welcome to Next.js!
+        Welcome to Next.js Tutorial!
+      </h1>
+      <h1 className="text-3xl font-bold underline text-center">
+        Welcome to Python Tutorial!
       </h1>
     </>
   );
