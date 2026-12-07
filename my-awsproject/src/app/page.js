@@ -9,6 +9,9 @@ export default function Home() {
       <h2 className="text-3xl font-bold underline text-center">
         Welcome to Python Tutorial!
       </h2>
+      <h3 className="text-3xl font-bold underline text-center">
+        Welcome to Java Tutorial!
+      </h3>
     </>
   );
 }
