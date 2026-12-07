@@ -18,6 +18,9 @@ export default function Home() {
       <h3 className="text-3xl font-bold underline text-center">
         Welcome to HTML Tutorial!
       </h3>
+      <h3 className="text-3xl font-bold underline text-center">
+        Welcome to HTML Tutorial!
+      </h3>
     </>
   );
 }
