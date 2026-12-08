@@ -7,15 +7,8 @@ export default function Home() {
         Welcome to Next.js Tutorial!
       </h1>
       <h2 className="text-3xl font-bold underline text-center">
-        Welcome to Python Tutorial!
-      </h2>
-      <h2 className="text-3xl font-bold underline text-center">
-        Welcome to HTML Tutorial!
-      </h2>
-      <h2 className="text-3xl font-bold underline text-center">
         Welcome to Vanilla JavaScript Tutorial!
       </h2>
-      
     </>
   );
 }
