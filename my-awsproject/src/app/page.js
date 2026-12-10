@@ -9,9 +9,6 @@ export default function Home() {
       <h2 className="text-3xl font-bold underline text-center">
         Welcome to Vanilla JavaScript Tutorial!
       </h2>
-      <h2 className="text-3xl font-bold underline text-center">
-        Welcome to Vanilla JavaScript Tutorial!
-      </h2>
     </>
   );
 }
