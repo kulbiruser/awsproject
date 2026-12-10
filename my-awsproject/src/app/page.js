@@ -6,9 +6,6 @@ export default function Home() {
       <h1 className="text-3xl font-bold underline text-center">
         Welcome to Next.js Tutorial!
       </h1>
-      <h2 className="text-3xl font-bold underline text-center">
-        Welcome to Vanilla JavaScript Tutorial!
-      </h2>
     </>
   );
 }
