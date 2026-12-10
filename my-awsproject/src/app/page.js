@@ -7,10 +7,10 @@ export default function Home() {
         Welcome to Next.js Tutorial!
       </h1>
       <h1 className="text-3xl font-bold underline text-center">
-        Welcome to Next.js Tutorial!
+        Welcome to Python Tutorial!
       </h1>
       <h1 className="text-3xl font-bold underline text-center">
-        Welcome to Next.js Tutorial!
+        Welcome to Rust Tutorial!
       </h1>
     </>
   );
