@@ -1,6 +1,7 @@
-name: Deploy Next.js to AWS EC2
+name: Deploy static site to Windows EC2
+
 on: push
-    
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -8,71 +9,60 @@ jobs:
       EC2_HOST: ${{ secrets.EC2_HOST }}
       EC2_USER: ${{ secrets.EC2_USER }}
       EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
-      
+      EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
 
-      - name: Depoy to EC2
+      - name: Validate deployment secrets
         run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-
-          echo "${{ secrets.EC2_KNOWN_HOSTS }}" \
-            >> ~/.ssh/known_hosts
-
-      # 6. Create deployment directories
-      - name: Prepare EC2
-        run: |
-          if [ -z "$EC2_USER" ]; then
-            echo "::error::EC2_USER secret is empty. Set it to the SSH login for your EC2 AMI (for example, ubuntu or ec2-user)."
+          if [[ -z "$EC2_HOST" ]]; then
+            echo "::error::EC2_HOST secret is empty."
+            exit 1
+          fi
+          if [[ -z "$EC2_USER" ]]; then
+            echo "::error::EC2_USER secret is empty. Set it to the Windows account authorized for SSH."
+            exit 1
+          fi
+          if [[ -z "$EC2_SSH_KEY" ]]; then
+            echo "::error::EC2_SSH_KEY secret is empty. Store the private key matching the public key authorized on Windows."
+            exit 1
+          fi
+          if [[ -z "$EC2_KNOWN_HOSTS" ]]; then
+            echo "::error::EC2_KNOWN_HOSTS secret is empty. Add the verified SSH host key for EC2_HOST."
             exit 1
           fi
 
-          ssh -i ~/.ssh/deploy_key \
-            "$EC2_USER@$EC2_HOST" \
-            "mkdir -p /var/www/nextjs-app/.next/static /var/www/nextjs-app/public"
-
-      # 7. Upload standalone build
-      - name: Upload Next.js Build
+      - name: Configure SSH
         run: |
-          rsync -az \
-            -e "ssh -i ~/.ssh/deploy_key" \
-            .next/standalone/ \
-            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/var/www/nextjs-app/
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$EC2_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
-      # 8. Upload static files
-      - name: Upload Static Files
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: my-awsproject/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --prefix my-awsproject
+
+      - name: Run ESLint
+        run: npm run lint --prefix my-awsproject
+
+      - name: Build static site
+        run: npm run build --prefix my-awsproject
+
+      - name: Prepare IIS site directory
         run: |
-          rsync -az --delete \
-            -e "ssh -i ~/.ssh/deploy_key" \
-            .next/static/ \
-            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/var/www/nextjs-app/.next/static/
+          ssh -i ~/.ssh/deploy_key "$EC2_USER@$EC2_HOST" \
+            'powershell.exe -NoProfile -NonInteractive -Command "New-Item -ItemType Directory -Force -Path C:\inetpub\wwwroot | Out-Null"'
 
-      # 9. Upload public folder
-      - name: Upload Public Files
+      - name: Upload static site to IIS
         run: |
-          rsync -az --delete \
-            -e "ssh -i ~/.ssh/deploy_key" \
-            public/ \
-            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/var/www/nextjs-app/public/
-
-      # 10. Upload PM2 configuration
-      - name: Upload PM2 Configuration
-        run: |
-          scp -i ~/.ssh/deploy_key \
-            ecosystem.config.js \
-            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/var/www/nextjs-app/
-
-      # 11. Restart application
-      - name: Restart Next.js Application
-        run: |
-          ssh -i ~/.ssh/deploy_key \
-            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'EOF'
-
-            cd /var/www/nextjs-app
-
-            pm2 startOrReload ecosystem.config.js --update-env
-
-            pm2 save
-
-          EOF
+          scp -i ~/.ssh/deploy_key -r my-awsproject/out/. \
+            "$EC2_USER@$EC2_HOST:C:/inetpub/wwwroot/"
