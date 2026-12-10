@@ -1,78 +1,39 @@
 
-name: CI-CD Pipeline
+name: Deploy Next.js to AWS Windows EC2
 
-# Trigger workflow on every push
 on:
   push:
     branches:
-      - "**"
+      - main
 
-  # Allow manual execution
   workflow_dispatch:
 
 jobs:
-  build-and-deploy:
-    name: CI/CD Pipeline
+  deploy:
     runs-on: ubuntu-latest
 
     steps:
-      # Step 1: Checkout source code
-      - name: Checkout Code
-        uses: actions/checkout@v7
-
-      # Step 2: Display environment information
-      - name: Environment Information
-        run: |
-          echo "Running CI/CD Pipeline"
-          echo "Runner OS: $(uname -a)"
-          echo "Current Directory: $(pwd)"
-
-      # Step 3: Set up environment
-      # Customize this section based on your technology stack.
-
-      # Example: Node.js setup
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - name: Deploy to Windows EC2
+        uses: appleboy/ssh-action@v1.0.3
         with:
-          node-version: "26"
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: 22
+          script: |
+            cd C:\apps\my-next-app
 
-      # Step 4: Install dependencies
-      - name: Install Dependencies
-        run: |
-          if [ -f package-lock.json ]; then
+            git fetch origin main
+            git reset --hard origin/main
+
             npm ci
-          elif [ -f package.json ]; then
-            npm install
-          else
-            echo "No package.json found. Skipping dependency installation."
-          fi
 
-      # Step 5: Run tests
-      - name: Run Tests
-        run: |
-          if [ -f package.json ]; then
-            npm test --if-present
-          else
-            echo "No tests configured. Skipping."
-          fi
+            npm run build
 
-      # Step 6: Build application
-      - name: Build Application
-        run: |
-          if [ -f package.json ]; then
-            npm run build --if-present
-          else
-            echo "No build configuration found. Skipping."
-          fi
+            if (pm2 describe nextjs-app) {
+              pm2 restart nextjs-app --update-env
+            } else {
+              pm2 start npm --name nextjs-app -- start
+            }
 
-      # Step 7: Deployment placeholder
-      - name: Deploy Application
-        if: github.ref == 'refs/heads/main'
-        run: |
-          echo "Deployment stage started..."
-          echo "Configure your deployment commands here."
-
-      # Step 8: Pipeline completion
-      - name: Pipeline Status
-        if: always()
-        run: echo "CI/CD Pipeline execution completed."
+            pm2 save
